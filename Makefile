@@ -53,6 +53,30 @@ fclean: down
 	-docker image rm nginx wordpress mariadb 2>/dev/null || true
 	-docker volume rm $(NAME)_db_data $(NAME)_wordpress_data 2>/dev/null || true
 
+# --- headclean : revert everything first_run.sh did -------------------------
+# Stops/removes all containers, images, volumes, networks, host data dirs,
+# .env and secrets, and the /etc/hosts entry. Returns the VM to a pre-first_run
+# state (except installed packages and docker group membership).
+headclean: fclean
+	@echo "[headclean] removing all containers..."
+	-docker stop $$(docker ps -qa) 2>/dev/null || true
+	-docker rm $$(docker ps -qa) 2>/dev/null || true
+	@echo "[headclean] removing project images..."
+	-docker image rm nginx wordpress mariadb 2>/dev/null || true
+	@echo "[headclean] removing project volumes..."
+	-docker volume rm $(NAME)_db_data $(NAME)_wordpress_data 2>/dev/null || true
+	@echo "[headclean] removing custom network..."
+	-docker network rm inception 2>/dev/null || true
+	@echo "[headclean] removing host data dirs under $(DATA_ROOT)..."
+	-rm -rf $(DATA_ROOT)/db $(DATA_ROOT)/wordpress 2>/dev/null || true
+	-sudo rm -rf $(DATA_ROOT)/db $(DATA_ROOT)/wordpress 2>/dev/null || true
+	@echo "[headclean] removing .env and secrets..."
+	-rm -f srcs/.env secrets/*.txt 2>/dev/null || true
+	-rmdir secrets 2>/dev/null || true
+	@echo "[headclean] removing $(DOMAIN) from /etc/hosts..."
+	-sudo sed -i "/127.0.0.1 $(DOMAIN)/d" /etc/hosts 2>/dev/null || true
+	@echo "[headclean] done. VM state is back to pre-first_run.sh (packages still installed)."
+
 re: fclean all
 
 config:
