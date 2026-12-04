@@ -66,14 +66,14 @@ volumes:
     driver_opts:
       type: none
       o: bind
-      device: /home/mgavorni/data/db
+      device: ${DATA_ROOT}/db
   wordpress_data:
     name: wordpress_data
     driver: local
     driver_opts:
       type: none
       o: bind
-      device: /home/mgavorni/data/wordpress
+      device: ${DATA_ROOT}/wordpress
 
 secrets:
   db_root_password:

@@ -13,7 +13,7 @@ set -u
 COMPOSE="docker compose -f srcs/docker-compose.yml"
 DOMAIN="${DOMAIN:-mgavorni.42.fr}"
 LOGIN="${LOGIN:-mgavorni}"
-DATA_ROOT="/home/${LOGIN}/data"
+DATA_ROOT="${DATA_ROOT:-/home/${LOGIN}/data}"
 
 PASS=0
 FAIL=0

@@ -2,7 +2,10 @@ NAME        := inception
 COMPOSE     := docker compose -f srcs/docker-compose.yml
 LOGIN       := mgavorni
 DOMAIN      := $(LOGIN).42.fr
-DATA_ROOT   := /home/$(LOGIN)/data
+# Host directory for the database and wordpress bind-mount volumes.
+# Override with a different directory, e.g.: make DATA_ROOT=/mnt/data eval
+DATA_ROOT   ?= /home/$(LOGIN)/data
+export DATA_ROOT
 # --- Repository to push/pull the project structure --------------------------
 # Edit this URL to point at your own remote repository.
 REPO        := git@github.com:mgavorni/inception.git
