@@ -151,7 +151,7 @@ info:
 	-docker images --format 'table {{.Repository}}\t{{.Tag}}\t{{.ID}}' 2>/dev/null | grep -E 'nginx|wordpress|mariadb|REPOSITORY' || true
 	@echo ""
 	@echo "=== Volumes ==="
-	-docker volume inspect --format '{{ .Name }} -> {{ .Mountpoint }}' db_data wordpress_data 2>/dev/null || true
+	-docker volume inspect --format '{{ .Name }} -> {{ .Options.device }}' db_data wordpress_data 2>/dev/null || true
 	@echo ""
 	@echo "=== Networks ==="
 	-docker network ls 2>/dev/null | grep inception || true

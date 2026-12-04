@@ -206,15 +206,18 @@ else
         ok "WordPress site appears configured (no install page)"
     fi
 
-    # Volumes point to /home/login/data/
+    # Local bind-backed volumes expose their host source in Options.device.
     for vol in db_data wordpress_data; do
         if docker volume inspect "$vol" >/dev/null 2>&1; then
-            VPATH=$(docker volume inspect --format '{{ .Mountpoint }}' "$vol" 2>/dev/null || true)
-            if echo "$VPATH" | grep -q "$DATA_ROOT"; then
-                ok "Volume $vol stored under $DATA_ROOT ($VPATH)"
-            else
-                fail "Volume $vol mountpoint '$VPATH' not under $DATA_ROOT"
-            fi
+            VPATH=$(docker volume inspect --format '{{ .Options.device }}' "$vol" 2>/dev/null || true)
+            case "$VPATH" in
+                "$DATA_ROOT"/*)
+                    ok "Volume $vol stored under $DATA_ROOT ($VPATH)"
+                    ;;
+                *)
+                    fail "Volume $vol host device '$VPATH' not under $DATA_ROOT"
+                    ;;
+            esac
         else
             # Compose may prefix volume names
             info "Volume '$vol' not found by short name (check docker volume ls)"
