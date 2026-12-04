@@ -9,7 +9,7 @@ REPO        := git@github.com:mgavorni/inception.git
 
 .PHONY: all setup build up down clean fclean re config ps logs cert hosts git_out git_in eval
 
-all: up
+all: build up
 
 # --- Setup: prepare host directories and secrets ----------------------------
 # (The TLS certificate is generated at image build time inside the NGINX Dockerfile.)
