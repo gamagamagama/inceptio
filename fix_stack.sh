@@ -117,42 +117,8 @@ generate_secret "$PROJECT_DIR/secrets/credentials.txt"       'change-me-wp-pleas
 chmod 600 "$PROJECT_DIR/secrets"/*.txt 2>/dev/null || true
 
 # --------------------------------------------------------------------------
-# 5. Build all images locally (removes stale volumes before build)
+# 5. Show stack diagnostic info
 # --------------------------------------------------------------------------
 echo ""
-echo ">>> Step 5: building images from local Dockerfiles..."
-docker volume rm db_data wordpress_data 2>/dev/null || true
-"$COMPOSE" build
-
-# --------------------------------------------------------------------------
-# 6. Start the stack
-# --------------------------------------------------------------------------
-echo ""
-echo ">>> Step 6: starting the stack..."
-"$COMPOSE" up -d
-
-echo ""
-echo ">>> Waiting a few seconds for services to come up..."
-sleep 5
-
-# --------------------------------------------------------------------------
-# 7. Verify volume mount points
-# --------------------------------------------------------------------------
-echo ""
-echo ">>> Step 7: verifying volume mount points..."
-echo ""
-docker volume inspect --format '  {{ .Name }} -> {{ .Mountpoint }}' db_data wordpress_data 2>/dev/null || true
-
-echo ""
-echo "============================================================="
-echo " fix_stack.sh — done"
-echo "============================================================="
-echo ""
-echo "Next steps:"
-echo "  1. Check mount points show /home/mgavorni/data/db and /home/mgavorni/data/wordpress"
-echo "  2. Test: curl -kI https://$DOMAIN"
-echo "  3. Open: https://$DOMAIN   (accept self-signed cert warning)"
-echo "  4. Run: make eval            (automated checks)"
-echo ""
-echo "If mount points are still wrong, run again: ./fix_stack.sh"
-echo "============================================================="
+echo ">>> Step 5: stack diagnostic info..."
+make info

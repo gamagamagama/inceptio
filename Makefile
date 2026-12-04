@@ -7,7 +7,7 @@ DATA_ROOT   := /home/$(LOGIN)/data
 # Edit this URL to point at your own remote repository.
 REPO        := git@github.com:mgavorni/inception.git
 
-.PHONY: all setup build up down clean fclean re config ps logs cert hosts git_out git_in eval
+.PHONY: all setup build up down clean fclean re config ps logs info hosts fix eval git_out git_in
 
 all: build up
 
@@ -86,6 +86,48 @@ headclean: fclean
 	-sudo sed -i "/127.0.0.1 $(DOMAIN)/d" /etc/hosts 2>/dev/null || true
 	@echo "[headclean] done. VM state is back to pre-first_run.sh (packages still installed)."
 
+# --- fix : fix stale volumes and restart stack ------------------------------
+# Stops all containers, removes stale named volumes, recreates host data dirs,
+# regenerates missing .env/secrets, builds images, starts stack, and shows info.
+fix:
+	@echo "[fix] stopping and removing all containers..."
+	-docker stop $$(docker ps -qa) 2>/dev/null || true
+	-docker rm   $$(docker ps -qa) 2>/dev/null || true
+	@echo "[fix] removing stale named volumes..."
+	-docker volume rm db_data wordpress_data 2>/dev/null || true
+	@echo "[fix] ensuring host data dirs exist..."
+	@mkdir -p $(DATA_ROOT)/db $(DATA_ROOT)/wordpress
+	@chmod 755 $(DATA_ROOT)/db $(DATA_ROOT)/wordpress
+	@echo "[fix] ensuring .env and secrets exist..."
+	@if [ ! -f srcs/.env ]; then \
+		printf 'DOMAIN_NAME=%s\nMYSQL_DATABASE=wordpress\nMYSQL_USER=wordpress_user\nWP_ADMIN_USER=site_owner\nWP_USER=site_author\n' "$(DOMAIN)" > srcs/.env; \
+		echo "    created srcs/.env"; \
+	else \
+		echo "    srcs/.env already exists"; \
+	fi
+	@mkdir -p secrets
+	@if [ ! -f secrets/db_root_password.txt ]; then \
+		openssl rand -base64 24 > secrets/db_root_password.txt 2>/dev/null \
+		|| printf '%s\n' 'change-me-root-please' > secrets/db_root_password.txt; \
+	fi
+	@if [ ! -f secrets/db_password.txt ]; then \
+		openssl rand -base64 24 > secrets/db_password.txt 2>/dev/null \
+		|| printf '%s\n' 'change-me-db-please' > secrets/db_password.txt; \
+	fi
+	@if [ ! -f secrets/credentials.txt ]; then \
+		openssl rand -base64 24 > secrets/credentials.txt 2>/dev/null \
+		|| printf '%s\n' 'change-me-wp-please' > secrets/credentials.txt; \
+	fi
+	@chmod 600 secrets/*.txt
+	@echo "[fix] building images from local Dockerfiles..."
+	$(COMPOSE) build
+	@echo "[fix] starting the stack..."
+	$(COMPOSE) up -d
+	@echo "[fix] stack started. Running info..."
+	$(MAKE) info
+	@echo ""
+	@echo "[fix] done. Test: curl -kI https://$(DOMAIN)"
+
 re: fclean all
 
 config:
@@ -96,6 +138,23 @@ ps:
 
 logs:
 	$(COMPOSE) logs --tail=50
+
+# --- info : show diagnostic status of the stack -----------------------------
+info:
+	@echo "=== Containers ==="
+	-$(COMPOSE) ps 2>/dev/null || true
+	@echo ""
+	@echo "=== Images ==="
+	-docker images --format 'table {{.Repository}}\t{{.Tag}}\t{{.ID}}' 2>/dev/null | grep -E 'nginx|wordpress|mariadb|REPOSITORY' || true
+	@echo ""
+	@echo "=== Volumes ==="
+	-docker volume inspect --format '{{ .Name }} -> {{ .Mountpoint }}' db_data wordpress_data 2>/dev/null || true
+	@echo ""
+	@echo "=== Networks ==="
+	-docker network ls 2>/dev/null | grep inception || true
+	@echo ""
+	@echo "=== Host data dirs ==="
+	-ls -ld $(DATA_ROOT)/db $(DATA_ROOT)/wordpress 2>/dev/null || true
 
 # --- eval : run automated checks derived from eval.txt ----------------------
 eval:
