@@ -17,12 +17,18 @@ setup: hosts
 	@mkdir -p $(DATA_ROOT)/db $(DATA_ROOT)/wordpress
 	@chmod 755 $(DATA_ROOT)/db $(DATA_ROOT)/wordpress
 	@mkdir -p secrets
-	@printf '%s\n' '$$(openssl rand -base64 24)' > secrets/db_root_password.txt 2>/dev/null \
-		|| printf '%s\n' 'change-me-root-please' > secrets/db_root_password.txt
-	@printf '%s\n' '$$(openssl rand -base64 24)' > secrets/db_password.txt 2>/dev/null \
-		|| printf '%s\n' 'change-me-db-please' > secrets/db_password.txt
-	@printf '%s\n' '$$(openssl rand -base64 24)' > secrets/credentials.txt 2>/dev/null \
-		|| printf '%s\n' 'change-me-wp-please' > secrets/credentials.txt
+	@if [ ! -f secrets/db_root_password.txt ]; then \
+		openssl rand -base64 24 > secrets/db_root_password.txt 2>/dev/null \
+		|| printf '%s\n' 'change-me-root-please' > secrets/db_root_password.txt; \
+	fi
+	@if [ ! -f secrets/db_password.txt ]; then \
+		openssl rand -base64 24 > secrets/db_password.txt 2>/dev/null \
+		|| printf '%s\n' 'change-me-db-please' > secrets/db_password.txt; \
+	fi
+	@if [ ! -f secrets/credentials.txt ]; then \
+		openssl rand -base64 24 > secrets/credentials.txt 2>/dev/null \
+		|| printf '%s\n' 'change-me-wp-please' > secrets/credentials.txt; \
+	fi
 	@chmod 600 secrets/*.txt
 	@echo "[setup] host data dirs: $(DATA_ROOT)/db and $(DATA_ROOT)/wordpress"
 	@echo "[setup] secret files created in secrets/ (edit them with real passwords)"

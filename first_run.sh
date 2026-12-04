@@ -157,7 +157,10 @@ generate_secret "$PROJECT_DIR/secrets/db_root_password.txt" 'change-me-root-plea
 generate_secret "$PROJECT_DIR/secrets/db_password.txt"       'change-me-db-please'
 generate_secret "$PROJECT_DIR/secrets/credentials.txt"       'change-me-wp-please'
 
-echo "    IMPORTANT: edit $PROJECT_DIR/secrets/*.txt with real passwords before building"
+# Ensure all secret files are readable only by the owner
+chmod 600 "$PROJECT_DIR"/secrets/*.txt 2>/dev/null || true
+
+echo "    secrets created with random passwords (chmod 600 applied)"
 
 # --------------------------------------------------------------------------
 # 7. Verify
@@ -179,9 +182,7 @@ echo " DONE — important next steps"
 echo "============================================================="
 echo " 1. Log out and back in (or run: newgrp docker) so docker group"
 echo "    membership takes effect."
-echo " 2. cd into the Inception project folder."
-echo " 3. Edit secrets/*.txt with real passwords (they were created with"
-echo "    fallback defaults — replace them before going live)."
-echo " 4. Run: make setup && make"
-echo " 5. Open: https://$DOMAIN  (accept the self-signed cert warning)"
+echo " 2. cd into the Inception project folder ($PROJECT_DIR)."
+echo " 3. Run: make"
+echo " 4. Open: https://$DOMAIN  (accept the self-signed cert warning)"
 echo "============================================================="

@@ -55,14 +55,23 @@ Ensure the Docker daemon is running and your user can run Docker commands.
 
 ## Base images
 
-Every service builds from the penultimate stable **Alpine** release (`alpine:3.19`).
+Every service builds from the penultimate stable **Debian** release (`debian:12-slim`).
 No `latest` tag, no ready-made NGINX / WordPress / MariaDB application images.
 Image name matches service name (`nginx`, `wordpress`, `mariadb`).
 
 ## Build and start
 
 ```sh
-# From the repository root
+# From the repository root (final/)
+
+# One-time VM setup (installs Docker, Make, OpenSSL, Git; creates .env + secrets)
+chmod +x first_run.sh
+./first_run.sh
+
+# Log out and back in (or run: newgrp docker) so docker group applies
+
+# Edit secrets/*.txt with real passwords before building
+
 make             # build + start (detached)
 make build       # build the three local images
 make up          # start containers
@@ -70,16 +79,24 @@ make config      # validate the expanded Compose file
 make ps          # service status
 make logs        # recent logs
 make down        # stop + remove containers/network (keep volumes)
+make clean       # same as down
 make fclean      # remove containers, images, volumes
+make headclean   # full VM reset to pre-first_run state (containers, images, volumes, data, secrets removed)
 make re          # full reset and rebuild
 ```
 
 ## Makefile targets
 
 - `setup` — create host data dirs (`/home/mgavorni/data/{db,wordpress}`),
-  generate secret files, and (optionally) generate a local TLS certificate.
+  generate secret files.
+- `first_run.sh` — VM setup script (install Docker, Make, OpenSSL, Git,
+  create `.env` + `secrets/`, map domain in `/etc/hosts`).
 - `build` / `up` / `down` / `clean` / `fclean` / `re` — standard Compose ops.
+- `headclean` — full VM reset to pre-`first_run.sh` state (containers, images,
+  volumes, data, secrets removed; packages kept).
 - `config` / `ps` / `logs` — inspection helpers.
+- `eval` — run automated checks derived from eval.txt.
+- `git_out` / `git_in` — push/pull project to/from remote repo.
 
 ## Configuration
 

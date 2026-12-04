@@ -24,10 +24,18 @@ The three services run in separate containers on a custom Docker network. NGINX 
 
 ## Start / stop the stack
 
-Run all commands from the repository root:
+Run all commands from the repository root (`final/`):
 
 ```sh
-# Build all images and start the stack
+# One-time VM setup (install Docker, Make, OpenSSL, Git, create .env + secrets)
+chmod +x first_run.sh
+./first_run.sh
+
+# Log out and back in (or run: newgrp docker) so docker group applies
+
+# Edit secrets/*.txt with real passwords before building
+
+# Build all images and start the stack (make now builds automatically)
 make
 
 # Build images only
@@ -47,6 +55,9 @@ make fclean
 
 # Full reset: fclean then build and start
 make re
+
+# Return VM to pre-first_run state (containers, images, volumes, data, secrets removed)
+make headclean
 
 # Show container status
 make ps
@@ -80,6 +91,13 @@ Only `https` works; `http://mgavorni.42.fr` is not available (port 80 is not exp
   containers as Docker secrets. They are **not** committed to Git.
 - Non-sensitive configuration lives in `srcs/.env` (domain, database name,
   database user, WordPress usernames).
+
+`first_run.sh` creates both `srcs/.env` and `secrets/{db_root_password,db_password,credentials}.txt`
+with default values. Edit `secrets/*.txt` with real passwords before building:
+
+```sh
+chmod 600 secrets/*.txt
+```
 
 Example `srcs/.env`:
 
