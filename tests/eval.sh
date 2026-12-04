@@ -35,7 +35,10 @@ echo ""
 echo "--- Preliminary checks ---"
 
 # 1. No credentials / secrets in tracked files outside secrets/
-if git grep -n -I -E 'password|secret|api_key|token' -- ':!secrets/*' 2>/dev/null | grep -q .; then
+# Flag actual hardcoded credential values (keyword = literal value), not mere
+# mentions of the words "password"/"secret" in documentation or Compose files.
+CRED_PATTERN='(password|secret|api_key|token)\s*[:=]\s*['"'"']?[^'"'"' ${]{4,}['"'"']?'
+if git grep -n -I -Ei "$CRED_PATTERN" -- ':!secrets/*' 2>/dev/null | grep -q .; then
     fail "Credentials found in tracked files outside secrets/ (eval stops at 0)"
 else
     ok "No credentials committed outside secrets/"

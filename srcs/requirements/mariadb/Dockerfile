@@ -1,5 +1,5 @@
 # MariaDB service image — built from the penultimate stable Debian release (Debian 12 Bookworm slim).
-FROM debian:bookworm
+FROM debian:12-slim
 
 # Install MariaDB server + client only (no NGINX, no WordPress, no PHP).
 RUN apt-get update \

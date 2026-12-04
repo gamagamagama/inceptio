@@ -57,7 +57,7 @@ clean: down
 
 fclean: down
 	-docker image rm nginx wordpress mariadb 2>/dev/null || true
-	-docker volume rm $(NAME)_db_data $(NAME)_wordpress_data 2>/dev/null || true
+	-docker volume rm db_data wordpress_data 2>/dev/null || true
 
 # --- headclean : revert everything first_run.sh did -------------------------
 # Stops/removes all containers, images, volumes, networks, host data dirs,
@@ -70,7 +70,7 @@ headclean: fclean
 	@echo "[headclean] removing project images..."
 	-docker image rm nginx wordpress mariadb 2>/dev/null || true
 	@echo "[headclean] removing project volumes..."
-	-docker volume rm $(NAME)_db_data $(NAME)_wordpress_data 2>/dev/null || true
+	-docker volume rm db_data wordpress_data 2>/dev/null || true
 	@echo "[headclean] removing custom network..."
 	-docker network rm inception 2>/dev/null || true
 	@echo "[headclean] removing host data dirs under $(DATA_ROOT)..."
