@@ -45,6 +45,9 @@ hosts:
 
 # --- Docker Compose targets -------------------------------------------------
 build:
+	# Remove stale named volumes so they are recreated with the bind-mount
+	# driver_opts (host data under /home/mgavorni/data/...).
+	-docker volume rm db_data wordpress_data 2>/dev/null || true
 	$(COMPOSE) build
 
 up:
