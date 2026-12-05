@@ -28,8 +28,7 @@ Run all commands from the repository root (`final/`):
 
 ```sh
 # One-time VM setup (install Docker, Make, OpenSSL, Git, create .env + secrets)
-chmod +x first_run.sh
-./first_run.sh
+make first_run
 
 # Log out and back in (or run: newgrp docker) so docker group applies
 
