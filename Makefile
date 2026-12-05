@@ -15,8 +15,8 @@ REPO        := git@github.com:mgavorni/inception.git
 all: build up
 
 first_run:
-	sudo chmod +x ./first_run.sh \
-	./first_run.sh
+	@sudo chmod +x ./first_run.sh
+	@echo ./first_run.sh
 # --- Setup: prepare host directories and secrets ----------------------------
 # (The TLS certificate is generated at image build time inside the NGINX Dockerfile.)
 setup: hosts
