@@ -19,6 +19,7 @@ RUN apt-get update \
         php${PHP_VER}-zip \
         php${PHP_VER}-intl \
         php${PHP_VER}-curl \
+        mariadb-client \
         curl \
         tar \
         ca-certificates \

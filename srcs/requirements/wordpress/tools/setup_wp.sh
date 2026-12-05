@@ -19,7 +19,7 @@ PHP_VER=8.2
 
 # --- Wait for MariaDB to become reachable ----------------------------------
 for i in $(seq 1 60); do
-    if mysql -h "${DB_HOST}" -u "${DB_USER}" -p"${DB_PASSWORD}" -e "SELECT 1" >/dev/null 2>&1; then
+    if mariadb -h "${DB_HOST}" -u "${DB_USER}" -p"${DB_PASSWORD}" -e "SELECT 1" >/dev/null 2>&1; then
         break
     fi
     echo "[wordpress] waiting for mariadb ($i)..."
