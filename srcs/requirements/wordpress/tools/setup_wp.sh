@@ -18,13 +18,20 @@ WP_DIR=/var/www/html
 PHP_VER=8.2
 
 # --- Wait for MariaDB to become reachable ----------------------------------
+DB_READY=0
 for i in $(seq 1 60); do
     if mariadb -h "${DB_HOST}" -u "${DB_USER}" -p"${DB_PASSWORD}" -e "SELECT 1" >/dev/null 2>&1; then
+        DB_READY=1
         break
     fi
     echo "[wordpress] waiting for mariadb ($i)..."
     sleep 2
 done
+
+if [ "$DB_READY" -ne 1 ]; then
+    echo "[wordpress] MariaDB did not become available" >&2
+    exit 1
+fi
 
 # --- Download WordPress core if not already present ------------------------
 if [ ! -f "${WP_DIR}/wp-settings.php" ]; then
@@ -81,9 +88,60 @@ if ! wp user get "${WP_USER}" --allow-root >/dev/null 2>&1; then
         --allow-root
 fi
 
+# --- Create the Home and Posts pages ---------------------------------------
+HOME_ID="$(wp post list --post_type=page --name=home --field=ID --allow-root)"
+if [ -z "$HOME_ID" ]; then
+    HOME_ID="$(wp post create \
+        --post_type=page \
+        --post_name=home \
+        --post_title="Home" \
+        --post_content="<h1 style='color:#FFB6C1;'>Welcome to Inception by mgavorni</h1>" \
+        --post_status=publish \
+        --porcelain \
+        --allow-root)"
+    echo "[wordpress] Home page created."
+fi
+
+BLOG_ID="$(wp post list --post_type=page --name=posts --field=ID --allow-root)"
+if [ -z "$BLOG_ID" ]; then
+    BLOG_ID="$(wp post create \
+        --post_type=page \
+        --post_name=posts \
+        --post_title="Posts" \
+        --post_status=publish \
+        --porcelain \
+        --allow-root)"
+    echo "[wordpress] Posts page created."
+fi
+
+wp option update show_on_front page --allow-root
+wp option update page_on_front "$HOME_ID" --allow-root
+wp option update page_for_posts "$BLOG_ID" --allow-root
+
+# --- Create sample posts if missing ----------------------------------------
+WP_ADMIN_ID="$(wp user get "${WP_ADMIN_USER}" --field=ID --allow-root)"
+for post in first second third; do
+    post_name="${post}-post"
+    case "$post" in
+        first) post_title="First" ;;
+        second) post_title="Second" ;;
+        third) post_title="Third" ;;
+    esac
+    if ! wp post list --post_type=post --name="$post_name" --field=ID --allow-root | grep -q .; then
+        wp post create \
+            --post_type=post \
+            --post_name="$post_name" \
+            --post_title="$post_title Post" \
+            --post_content="<p>This is the ${post} blog post.</p>" \
+            --post_status=publish \
+            --post_author="$WP_ADMIN_ID" \
+            --allow-root
+    fi
+done
+
 # --- Ensure the site URL uses HTTPS ----------------------------------------
-wp option update home "${WP_URL}" --allow-root >/dev/null 2>&1 || true
-wp option update siteurl "${WP_URL}" --allow-root >/dev/null 2>&1 || true
+wp option update home "${WP_URL}" --allow-root
+wp option update siteurl "${WP_URL}" --allow-root
 
 # PHP-FPM runs as www-data; grant it access to WordPress's writable uploads.
 mkdir -p "${WP_DIR}/wp-content/uploads"

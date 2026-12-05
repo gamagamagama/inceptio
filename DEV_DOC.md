@@ -140,8 +140,9 @@ Two named volumes with `driver: local` backed by host directories:
   foreground as PID 1.
 - `srcs/requirements/wordpress/Dockerfile` — PHP-FPM + WordPress dependencies,
   wp-cli, `setup_wp.sh` entrypoint that waits for MariaDB, installs WordPress,
-  creates admin + author users, prepares the uploads directory for `www-data`,
-  then runs `php-fpm -F` as PID 1 with a non-root pool.
+  creates admin + author users, configures the Home and Posts pages and three
+  sample posts, prepares uploads for `www-data`, then runs `php-fpm -F` as PID 1
+  with a non-root pool.
 - `srcs/requirements/nginx/Dockerfile` — NGINX + OpenSSL, generates a
   self-signed cert for `mgavorni.42.fr`, runs `nginx -g 'daemon off;'` as PID 1.
 
