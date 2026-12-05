@@ -57,6 +57,8 @@ sed -i "s#DB_NAME_PLACEHOLDER#${DB_NAME}#g" "${WP_DIR}/wp-config.php"
 sed -i "s#DB_USER_PLACEHOLDER#${DB_USER}#g" "${WP_DIR}/wp-config.php"
 sed -i "s#DB_PASSWORD_PLACEHOLDER#${DB_PASSWORD}#g" "${WP_DIR}/wp-config.php"
 sed -i "s#DB_HOST_PLACEHOLDER#${DB_HOST}#g" "${WP_DIR}/wp-config.php"
+chown root:www-data "${WP_DIR}/wp-config.php"
+chmod 640 "${WP_DIR}/wp-config.php"
 
 # --- Install WordPress (create tables) via wp-cli --------------------------
 cd "${WP_DIR}"
@@ -82,6 +84,10 @@ fi
 # --- Ensure the site URL uses HTTPS ----------------------------------------
 wp option update home "${WP_URL}" --allow-root >/dev/null 2>&1 || true
 wp option update siteurl "${WP_URL}" --allow-root >/dev/null 2>&1 || true
+
+# PHP-FPM runs as www-data; grant it access to WordPress's writable uploads.
+mkdir -p "${WP_DIR}/wp-content/uploads"
+chown -R www-data:www-data "${WP_DIR}/wp-content/uploads"
 
 # --- Run php-fpm as the real foreground daemon (PID 1) ---------------------
 exec php-fpm${PHP_VER} -F
