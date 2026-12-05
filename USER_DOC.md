@@ -122,6 +122,14 @@ Two Docker named volumes store persistent data:
 `docker compose down` / `make down` preserves these volumes, so the site and
 database survive container recreation. `make fclean` removes them.
 
+The Compose volume paths default to `/home/mgavorni/data` when `DATA_ROOT` is
+not set. To use a different host directory, export `DATA_ROOT` before running
+Compose or pass it to Make, for example `make DATA_ROOT=/mnt/data up`.
+
+Compose commands use service keys, not container names: use `wordpress` (not
+`inception-wordpress`) with commands such as `docker compose exec` and
+`docker compose logs`.
+
 ## Basic checks
 
 ```sh
