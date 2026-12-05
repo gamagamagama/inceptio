@@ -12,7 +12,7 @@ REPO        := git@github.com:mgavorni/inception.git
 
 .PHONY: all first_run setup build up down clean fclean re config ps logs info hosts fix eval git_out git_in
 
-all: build up
+all: first_run setup build up
 
 first_run:
 	@sudo chmod +x ./first_run.sh
