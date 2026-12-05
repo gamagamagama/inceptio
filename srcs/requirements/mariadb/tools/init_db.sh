@@ -38,19 +38,9 @@ if [ ! -d "$DATA_DIR/mysql" ]; then
 fi
 
 # Apply the database setup on every start so existing volumes also receive the
-# remote WordPress account and current grants.
-INIT_SQL="$(mktemp)"
-INIT_SOCKET=/run/mysqld/init.sock
-INIT_PID_FILE=/run/mysqld/init.pid
-TEMP_PID=
-cleanup() {
-    if [ -n "$TEMP_PID" ]; then
-        kill -TERM "$TEMP_PID" 2>/dev/null || true
-        wait "$TEMP_PID" 2>/dev/null || true
-    fi
-    rm -f "$INIT_SQL" "$INIT_SOCKET" "$INIT_PID_FILE"
-}
-trap cleanup EXIT
+# remote WordPress account and current grants. MariaDB reads this file itself
+# during startup, so the server remains in the foreground as PID 1.
+INIT_SQL=/run/mysqld/init.sql
 ROOT_PASSWORD_SQL="$(sql_escape "$ROOT_PASSWORD")"
 DB_PASSWORD_SQL="$(sql_escape "$DB_PASSWORD")"
 cat > "$INIT_SQL" <<SQL
@@ -61,41 +51,8 @@ ALTER USER '${DB_USER}'@'%' IDENTIFIED BY '${DB_PASSWORD_SQL}';
 GRANT ALL PRIVILEGES ON \`${DB_NAME}\`.* TO '${DB_USER}'@'%';
 FLUSH PRIVILEGES;
 SQL
-
-# Start temporarily with grant tables enabled but without a TCP listener. This
-# lets the setup SQL update users and grants on both new and existing volumes.
-mariadbd --user=mysql --datadir="$DATA_DIR" \
-    --skip-networking --socket="$INIT_SOCKET" --pid-file="$INIT_PID_FILE" &
-TEMP_PID=$!
-
-for i in $(seq 1 60); do
-    if mariadb-admin --no-defaults --protocol=socket \
-        --socket="$INIT_SOCKET" ping --silent >/dev/null 2>&1; then
-        break
-    fi
-    if [ "$i" -eq 60 ]; then
-        echo "[mariadb] temporary server did not become ready" >&2
-        exit 1
-    fi
-    sleep 1
-done
-
-mariadb_socket() {
-    mariadb --no-defaults --protocol=socket --socket="$INIT_SOCKET" -uroot "$@"
-}
-
-if mariadb_socket -e 'SELECT 1' >/dev/null 2>&1; then
-    mariadb_socket < "$INIT_SQL"
-else
-    MYSQL_PWD="$ROOT_PASSWORD" mariadb_socket < "$INIT_SQL"
-fi
-
-MYSQL_PWD="$ROOT_PASSWORD" mariadb-admin --no-defaults --protocol=socket \
-    --socket="$INIT_SOCKET" -uroot shutdown
-wait "$TEMP_PID"
-TEMP_PID=
-rm -f "$INIT_SQL" "$INIT_SOCKET" "$INIT_PID_FILE"
-trap - EXIT
+chown mysql:mysql "$INIT_SQL"
+chmod 600 "$INIT_SQL"
 
 # Run the application server in the foreground as PID 1.
-exec mariadbd --user=mysql --datadir="$DATA_DIR"
+exec mariadbd --user=mysql --datadir="$DATA_DIR" --init-file="$INIT_SQL"
