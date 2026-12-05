@@ -72,7 +72,7 @@ chmod +x first_run.sh
 
 # Edit secrets/*.txt with real passwords before building
 
-make             # build + start (detached)
+make             # build + start (detached); MariaDB creates/updates its DB user and grants
 make build       # build the three local images
 make up          # start containers
 make config      # validate the expanded Compose file
@@ -135,7 +135,8 @@ Two named volumes with `driver: local` backed by host directories:
 ## Service Dockerfiles
 
 - `srcs/requirements/mariadb/Dockerfile` — MariaDB server + client, config,
-  `init_db.sh` entrypoint that seeds the DB from secrets then runs `mysqld`
+  `init_db.sh` entrypoint that applies the database/user grants from secrets on
+  every start (including when reusing an existing volume), then runs `mysqld`
   foreground as PID 1.
 - `srcs/requirements/wordpress/Dockerfile` — PHP-FPM + WordPress dependencies,
   wp-cli, `setup_wp.sh` entrypoint that waits for MariaDB, installs WordPress,
@@ -148,6 +149,8 @@ Two named volumes with `driver: local` backed by host directories:
 All services use `restart: unless-stopped`. Each container runs its real daemon
 as PID 1 (mysqld, php-fpm, nginx) — no `tail -f`, `sleep infinity`, or
 infinite loops. Data survives container recreation via the named volumes.
+`make` rebuilds and recreates services as needed; `make build` no longer removes
+volumes. Use `make fclean` only when intentionally deleting persistent data.
 
 ## Security checklist
 

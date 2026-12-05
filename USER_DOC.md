@@ -122,6 +122,11 @@ Two Docker named volumes store persistent data:
 `docker compose down` / `make down` preserves these volumes, so the site and
 database survive container recreation. `make fclean` removes them.
 
+On each MariaDB start, its entrypoint applies the database user and grants from
+`srcs/.env` and `secrets/db_password.txt`, including for an existing data
+volume. Running `make` rebuilds and starts the stack with that setup; it does
+not remove persistent data. Use `make fclean` only when you intend to delete it.
+
 The Compose volume paths default to `/home/mgavorni/data` when `DATA_ROOT` is
 not set. To use a different host directory, export `DATA_ROOT` before running
 Compose or pass it to Make, for example `make DATA_ROOT=/mnt/data up`.

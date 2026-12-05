@@ -13,26 +13,45 @@ DATA_DIR=/var/lib/mysql
 mkdir -p /run/mysqld
 chown -R mysql:mysql /run/mysqld "$DATA_DIR"
 
+case "$DB_NAME" in
+    ''|*[!a-zA-Z0-9_]*)
+        echo "[mariadb] MYSQL_DATABASE may contain only letters, digits, and underscores" >&2
+        exit 1
+        ;;
+esac
+case "$DB_USER" in
+    ''|*[!a-zA-Z0-9_]*)
+        echo "[mariadb] MYSQL_USER may contain only letters, digits, and underscores" >&2
+        exit 1
+        ;;
+esac
+[ -n "$ROOT_PASSWORD" ] || { echo "[mariadb] root password secret is empty" >&2; exit 1; }
+[ -n "$DB_PASSWORD" ] || { echo "[mariadb] database password secret is empty" >&2; exit 1; }
+
 # Initialize the system database if it does not exist yet.
 if [ ! -d "$DATA_DIR/mysql" ]; then
-    mysql_install_db --user=mysql --datadir="$DATA_DIR" >/dev/null 2>&1 \
-    || mariadb-install-db --user=mysql --datadir="$DATA_DIR" >/dev/null 2>&1 || true
+    mariadb-install-db --user=mysql --datadir="$DATA_DIR"
 fi
 
-# Build an init script that secures root and creates the WordPress DB/user.
+# Apply the database setup on every start so existing volumes also receive the
+# remote WordPress account and current grants.
 INIT_SQL="$(mktemp)"
+trap 'rm -f "$INIT_SQL"' EXIT
+ROOT_PASSWORD_HEX="$(printf '%s' "$ROOT_PASSWORD" | od -An -v -tx1 | tr -d ' \n')"
+DB_PASSWORD_HEX="$(printf '%s' "$DB_PASSWORD" | od -An -v -tx1 | tr -d ' \n')"
 cat > "$INIT_SQL" <<SQL
-ALTER USER 'root'@'localhost' IDENTIFIED BY '${ROOT_PASSWORD}';
-CREATE DATABASE IF NOT EXISTS ${DB_NAME};
-CREATE USER IF NOT EXISTS '${DB_USER}'@'%' IDENTIFIED BY '${DB_PASSWORD}';
-GRANT ALL PRIVILEGES ON ${DB_NAME}.* TO '${DB_USER}'@'%';
+ALTER USER 'root'@'localhost' IDENTIFIED BY 0x${ROOT_PASSWORD_HEX};
+CREATE DATABASE IF NOT EXISTS \`${DB_NAME}\`;
+CREATE USER IF NOT EXISTS '${DB_USER}'@'%' IDENTIFIED BY 0x${DB_PASSWORD_HEX};
+ALTER USER '${DB_USER}'@'%' IDENTIFIED BY 0x${DB_PASSWORD_HEX};
+GRANT ALL PRIVILEGES ON \`${DB_NAME}\`.* TO '${DB_USER}'@'%';
 FLUSH PRIVILEGES;
 SQL
 
-# Run mariadbd in bootstrap mode (foreground, executes init-file then exits).
-# This avoids any background process / infinite loop.
-mariadbd --user=mysql --datadir="$DATA_DIR" --bootstrap --init-file="$INIT_SQL" >/dev/null 2>&1 || true
-rm -f "$INIT_SQL"
+# Bootstrap mode executes SQL from stdin without starting a network listener.
+mariadbd --user=mysql --datadir="$DATA_DIR" --bootstrap < "$INIT_SQL"
 
 # Replace this shell with the foreground daemon (PID 1).
+trap - EXIT
+rm -f "$INIT_SQL"
 exec mariadbd --user=mysql --datadir="$DATA_DIR"
