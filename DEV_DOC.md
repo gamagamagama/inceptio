@@ -158,7 +158,7 @@ volumes. Use `make fclean` only when intentionally deleting persistent data.
 
 - No passwords/credentials in Dockerfiles or committed files.
 - `secrets/` and `srcs/.env` are gitignored.
-- Only NGINX publishes port 443.
+- Only NGINX publishes ports 80 (HTTP-to-HTTPS redirect) and 443 (HTTPS).
 - TLS 1.2 / 1.3 only; older protocols disabled.
 - Administrator username `site_owner` contains no `admin`/`administrator`.
 

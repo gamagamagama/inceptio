@@ -6,11 +6,11 @@ End-user / administrator guide for the Inception web infrastructure.
 
 Inception is a small web stack running with Docker Compose inside a virtual machine:
 
-- **NGINX** — the only public entry point. Serves HTTPS on port 443 (TLS 1.2 / 1.3 only).
+- **NGINX** — the only public entry point. Redirects HTTP on port 80 to HTTPS and serves HTTPS on port 443 (TLS 1.2 / 1.3 only).
 - **WordPress + php-fpm** — the website and administration panel, no NGINX inside.
 - **MariaDB** — the WordPress database, no NGINX inside.
 
-The three services run in separate containers on a custom Docker network. NGINX is the only service exposed to the host (port 443). WordPress and MariaDB are reachable only through the Docker network.
+The three services run in separate containers on a custom Docker network. NGINX is the only service exposed to the host (ports 80 and 443). WordPress and MariaDB are reachable only through the Docker network.
 
 ## Prerequisites (host / VM)
 
@@ -82,7 +82,9 @@ WordPress administration panel:
 https://mgavorni.42.fr/wp-admin
 ```
 
-Only `https` works; `http://mgavorni.42.fr` is not available (port 80 is not exposed).
+HTTP requests to `http://mgavorni.42.fr` are redirected to HTTPS. The HTTPS
+endpoint still uses the configured certificate, so browsers may warn if it is
+self-signed or does not match the hostname.
 
 ## Credentials
 
@@ -141,7 +143,7 @@ Compose commands use service keys, not container names: use `wordpress` (not
 # Containers should be running
 make ps
 
-# Only NGINX should publish port 443
+# Only NGINX should publish ports 80 and 443
 docker ps
 
 # Test the HTTPS endpoint (accept self-signed cert with -k)

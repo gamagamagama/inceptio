@@ -3,7 +3,7 @@
 # Description
 Inception builds a small web infrastructure with Docker Compose inside a virtual machine. The mandatory stack contains three dedicated services:
 
-- NGINX, the only public entry point, serving HTTPS on port 443 with TLS 1.2 or TLS 1.3 only.
+- NGINX, the only public entry point, redirecting HTTP port 80 to HTTPS and serving HTTPS on port 443 with TLS 1.2 or TLS 1.3 only.
 - WordPress with php-fpm, without NGINX, for the website and administration panel.
 - MariaDB, without NGINX, for the WordPress database.
 
@@ -54,7 +54,7 @@ docker compose -f srcs/docker-compose.yml logs --tail=50 wordpress
 docker compose -f srcs/docker-compose.yml logs --tail=50 mariadb
 ```
 
-4. Confirm that only NGINX publishes port 443. WordPress and MariaDB must be reachable only through the Docker network.
+4. Confirm that only NGINX publishes ports 80 and 443. WordPress and MariaDB must be reachable only through the Docker network.
 5. Confirm persistence by stopping and recreating the containers, then checking that the WordPress site and database still exist.
 
 ## Credentials and data
@@ -70,7 +70,7 @@ Virtual machines emulate complete computers and run a separate guest operating s
 Environment variables are appropriate for non-sensitive settings such as a domain name and service names, but can be exposed through configuration and container inspection. Docker secrets expose passwords only to the services that need them and avoid putting credentials in Dockerfiles or committed Compose files. This project uses both mechanisms for their appropriate purposes.
 
 **Docker Network vs Host Network**
-A user-defined Docker network gives containers private service-to-service DNS and network isolation. Host networking removes that isolation and makes a container share the host network stack. This project uses a declared Docker network and publishes only NGINX port 443.
+A user-defined Docker network gives containers private service-to-service DNS and network isolation. Host networking removes that isolation and makes a container share the host network stack. This project uses a declared Docker network and publishes only NGINX ports 80 and 443.
 
 **Docker Volumes vs Bind Mounts**
 Named volumes are managed by Docker and survive container replacement. Bind mounts directly map arbitrary host paths into containers and couple the stack to the host filesystem. This project uses named volumes, not bind mounts, for both required persistent stores, with Docker configured to place their data under `/home/login/data`.
