@@ -16,7 +16,7 @@ all: build up
 
 first_run:
 	@sudo chmod +x ./first_run.sh
-	@bash ./first_run.sh && setup
+	@bash ./first_run.sh
 # --- Setup: prepare host directories and secrets ----------------------------
 # (The TLS certificate is generated at image build time inside the NGINX Dockerfile.)
 setup: hosts
