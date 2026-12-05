@@ -28,6 +28,10 @@ esac
 [ -n "$ROOT_PASSWORD" ] || { echo "[mariadb] root password secret is empty" >&2; exit 1; }
 [ -n "$DB_PASSWORD" ] || { echo "[mariadb] database password secret is empty" >&2; exit 1; }
 
+sql_escape() {
+    printf '%s' "$1" | sed -e 's/\\/\\\\/g' -e "s/'/''/g"
+}
+
 # Initialize the system database if it does not exist yet.
 if [ ! -d "$DATA_DIR/mysql" ]; then
     mariadb-install-db --user=mysql --datadir="$DATA_DIR"
@@ -37,13 +41,13 @@ fi
 # remote WordPress account and current grants.
 INIT_SQL="$(mktemp)"
 trap 'rm -f "$INIT_SQL"' EXIT
-ROOT_PASSWORD_HEX="$(printf '%s' "$ROOT_PASSWORD" | od -An -v -tx1 | tr -d ' \n')"
-DB_PASSWORD_HEX="$(printf '%s' "$DB_PASSWORD" | od -An -v -tx1 | tr -d ' \n')"
+ROOT_PASSWORD_SQL="$(sql_escape "$ROOT_PASSWORD")"
+DB_PASSWORD_SQL="$(sql_escape "$DB_PASSWORD")"
 cat > "$INIT_SQL" <<SQL
-ALTER USER 'root'@'localhost' IDENTIFIED BY 0x${ROOT_PASSWORD_HEX};
+ALTER USER 'root'@'localhost' IDENTIFIED BY '${ROOT_PASSWORD_SQL}';
 CREATE DATABASE IF NOT EXISTS \`${DB_NAME}\`;
-CREATE USER IF NOT EXISTS '${DB_USER}'@'%' IDENTIFIED BY 0x${DB_PASSWORD_HEX};
-ALTER USER '${DB_USER}'@'%' IDENTIFIED BY 0x${DB_PASSWORD_HEX};
+CREATE USER IF NOT EXISTS '${DB_USER}'@'%' IDENTIFIED BY '${DB_PASSWORD_SQL}';
+ALTER USER '${DB_USER}'@'%' IDENTIFIED BY '${DB_PASSWORD_SQL}';
 GRANT ALL PRIVILEGES ON \`${DB_NAME}\`.* TO '${DB_USER}'@'%';
 FLUSH PRIVILEGES;
 SQL
