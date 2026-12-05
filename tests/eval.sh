@@ -155,12 +155,16 @@ else
         fail "Custom 'inception' network not found"
     fi
 
-    # Only NGINX publishes port 443
-    PORTS=$($COMPOSE ps --format json 2>/dev/null || echo '{}')
+    # Only NGINX publishes HTTP (80) and HTTPS (443)
+    if docker port inception-nginx 80 >/dev/null 2>&1; then
+        ok "NGINX publishes port 80 for the HTTPS redirect"
+    else
+        fail "NGINX does not publish port 80"
+    fi
     if docker port inception-nginx 443 >/dev/null 2>&1; then
         ok "NGINX publishes port 443"
     else
-        info "Could not confirm NGINX port 443 mapping (container name may differ)"
+        fail "NGINX does not publish port 443"
     fi
     # WordPress / MariaDB must have no published host ports
     for svc in wordpress mariadb; do
@@ -171,11 +175,15 @@ else
         fi
     done
 
-    # NGINX: http (80) must not be reachable, https (443) must, TLS 1.2/1.3
-    if curl -s -o /dev/null --max-time 5 http://"$DOMAIN" 2>/dev/null; then
-        fail "http://$DOMAIN is reachable (port 80 should be closed)"
+    # NGINX: HTTP (80) redirects to HTTPS, HTTPS (443) responds, TLS 1.2/1.3.
+    HTTP_STATUS=$(curl -s -o /dev/null -w '%{http_code}' --max-time 5 \
+        "http://$DOMAIN/" 2>/dev/null || true)
+    HTTP_REDIRECT=$(curl -s -o /dev/null -w '%{redirect_url}' --max-time 5 \
+        "http://$DOMAIN/" 2>/dev/null || true)
+    if [ "$HTTP_STATUS" = "301" ] && [ "${HTTP_REDIRECT#https://}" != "$HTTP_REDIRECT" ]; then
+        ok "http://$DOMAIN redirects to HTTPS (301)"
     else
-        ok "http://$DOMAIN is not reachable (only 443 exposed)"
+        fail "http://$DOMAIN did not redirect to HTTPS (status: ${HTTP_STATUS:-unreachable}, location: ${HTTP_REDIRECT:-none})"
     fi
 
     if curl -k -s -o /dev/null --max-time 5 https://"$DOMAIN" 2>/dev/null; then
