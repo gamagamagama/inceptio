@@ -156,3 +156,13 @@ infinite loops. Data survives container recreation via the named volumes.
 - Only NGINX publishes port 443.
 - TLS 1.2 / 1.3 only; older protocols disabled.
 - Administrator username `site_owner` contains no `admin`/`administrator`.
+
+## USEFULL
+```BASH
+docker compose -f srcs/docker-compose.yml up -d --build --force-recreate wordpress
+docker compose -f srcs/docker-compose.yml logs --tail=50 wordpress
+
+docker compose -f srcs/docker-compose.yml exec wordpress sh -c 'command -v mariadb'
+docker compose -f srcs/docker-compose.yml exec wordpress sh -c 'mariadb -h mariadb -u "$MYSQL_USER" -p"$(cat /run/secrets/db_password)" -e "SELECT 1" "$MYSQL_DATABASE"'
+docker compose -f srcs/docker-compose.yml logs --tail=50 mariadb
+```
